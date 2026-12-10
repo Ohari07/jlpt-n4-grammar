@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f4ed">
+<title>JLPT N4 Grammar Tracker</title>
+<style>
+:root{--bg:#f7f4ed;--paper:#fffefa;--ink:#252923;--muted:#73786f;--line:#e7e4da;--green:#526b52;--green2:#e7eee3;--amber:#f3ead5;--red:#f3e2df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:34px 20px 22px;max-width:850px;margin:auto}
+.eyebrow{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--green);font-weight:800}
+h1{font-family:Georgia,serif;font-size:34px;line-height:1.08;margin:9px 0}
+.sub{color:var(--muted);font-size:14px;line-height:1.5}
+main{max-width:850px;margin:auto;padding:0 16px 60px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:17px;margin-bottom:14px;box-shadow:0 2px 10px #292b2008}
+.progressrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.big{font-size:27px;font-weight:800;color:var(--green)}
+.track{height:9px;border-radius:20px;background:#e9e8df;overflow:hidden;margin:12px 0 8px}
+.fill{height:100%;width:0;background:var(--green);transition:width .2s}
+.stats{display:flex;gap:15px;color:var(--muted);font-size:12px;flex-wrap:wrap}
+.controls{display:flex;gap:9px;flex-wrap:wrap}
+input,select,button{font:inherit}
+input[type=search]{flex:1;min-width:180px;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}
+button{border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:10px 13px;border-radius:11px;font-weight:650}
+button.active{background:var(--green);color:white;border-color:var(--green)}
+.section{background:var(--paper);border:1px solid var(--line);border-radius:16px;margin:12px 0;overflow:hidden}
+.section summary{list-style:none;padding:16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:750}
+.section summary::-webkit-details-marker{display:none}
+.count{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+.item{padding:13px 15px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.jp{font-size:17px;font-weight:750}
+.romaji{font-size:12px;color:var(--muted);margin-top:3px}
+.meaning{font-size:13px;margin-top:5px}
+.status{border:1px solid var(--line);border-radius:10px;padding:8px 7px;background:white;max-width:125px;font-size:12px}
+.status.mastered{background:var(--green2);border-color:#cbd8c5}
+.status.learning{background:var(--amber);border-color:#e7d9b8}
+.status.not-started{background:#f4f2ec}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin:12px 3px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
+.hidden{display:none!important}
+@media(min-width:650px){header{padding-top:48px}.item{padding:14px 18px}.section summary{padding:18px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="eyebrow">Japanese study companion</div>
+ <h1>JLPT N4<br>Grammar Tracker</h1>
+ <div class="sub">A simple place to organise your grammar, track what you know, and see what to practise next.</div>
+</header>
+<main>
+ <section class="panel">
+  <div class="progressrow"><div><strong>Your progress</strong><div class="sub" style="font-size:12px">Grammar marked as mastered</div></div><div class="big" id="percent">0%</div></div>
+  <div class="track"><div class="fill" id="fill"></div></div>
+  <div class="stats"><span id="mastered">0 mastered</span><span id="learning">0 learning</span><span id="remaining">0 not started</span><span id="total">0 total</span></div>
+ </section>
+ <section class="panel">
+  <div class="controls">
+   <input id="search" type="search" placeholder="Search grammar, romaji or meaning…">
+   <button class="filter active" data-filter="all">All</button>
+   <button class="filter" data-filter="not-started">Not started</button>
+   <button class="filter" data-filter="learning">Learning</button>
+   <button class="filter" data-filter="mastered">Mastered</button>
+  </div>
+ </section>
+ <div id="sections"></div>
+ <p class="note">Your progress is saved in this browser on this device. If you clear Safari website data or switch devices, your checklist may reset. This is a broad study list: the JLPT does not publish an official N4 grammar inventory, and resources vary.</p>
+ <footer>Made for steady progress — 一歩ずつ (ippo zutsu), one step at a time.</footer>
+</main>
+<script>
+const groups = [
+["1. Verb forms and conjugations",[
+["可能形（かのうけい）","Kanoukei","Potential form — can do something"],
+["受身形（うけみけい）","Ukemikei","Passive form — something is done to you"],
+["使役形（しえきけい）","Shieki-kei","Causative — make or let someone do something"],
+["使役受身形（しえきうけみけい）","Shieki ukemikei","Causative-passive — be made to do something"],
+["意向形（いこうけい）","Ikoukei","Volitional form — let's / I'll do"],
+["普通形（ふつうけい）","Futsuukei","Plain forms, including past and negative"],
+["〜て形","Te-kei","Te-form combinations and uses"],
+["〜た形","Ta-kei","Past plain form and its combinations"]]],
+["2. Conditions — IF and WHEN",[
+["〜たら","Tara","If / when something happens"],["〜ば","Ba","If / provided that"],["〜と","To","Whenever / if (natural consequence)"],["〜なら","Nara","If that's the case / speaking of"],["〜ても","Temo","Even if"],["〜なくても","Nakutemo","Even if you don't"],["〜たらどうですか","Tara dou desu ka","Why don't you…?"],["〜ばよかった","Ba yokatta","I should have…"],["〜といいです","To ii desu","I hope that…"]]],
+["3. Decisions, intentions and habits",[
+["〜ことにする","Koto ni suru","Decide to do something"],["〜ことにしている","Koto ni shiteiru","Make a habit of doing something"],["〜ことになる","Koto ni naru","It has been decided that…"],["〜ことになっている","Koto ni natteiru","It is arranged / scheduled that…"],["〜ようにする","You ni suru","Make an effort to do something"],["〜ようになる","You ni naru","Come to do something / become able to"],["〜ようと思う","You to omou","Think of doing / intend to do"],["〜つもりだ","Tsumori da","Intend to do something"],["〜予定だ","Yotei da","Plan / schedule to do something"],["〜ために","Tame ni","In order to / for the purpose of"]]],
+["4. Time and sequence",[
+["〜間","Aida","While / during"],["〜間に","Aida ni","While something else happens"],["〜たあとで","Ta ato de","After doing something"],["〜てから","Te kara","After doing something"],["〜前に","Mae ni","Before doing something"],["〜までに","Made ni","By a certain time / deadline"],["〜ところ","Tokoro","Just about to / in the middle of / just finished"],["〜たばかり","Ta bakari","Have just done something"],["〜ているところ","Teiru tokoro","Currently in the middle of doing"],["まだ〜ていない","Mada te inai","Have not done something yet"],["〜途中で","Tochuu de","In the middle of something"]]],
+["5. Connecting sentences and giving reasons",[
+["〜ので","Node","Because / since"],["〜のに","Noni","Even though / despite"],["〜し〜し","Shi ~ shi","Listing multiple reasons"],["〜て","Te","Connecting actions or giving a reason"],["〜くて","Kute","Connecting i-adjectives / giving reasons"],["〜たり〜たりする","Tari ~ tari suru","Doing things such as…"],["〜ながら","Nagara","While doing two things"],["〜かわりに","Kawari ni","Instead of / in exchange for"],["〜それに","Sore ni","Besides that / furthermore"],["〜それで","Sore de","And so / because of that"]]],
+["6. Giving, receiving and requests",[
+["〜てあげる","Te ageru","Do something for someone"],["〜てくれる","Te kureru","Someone does something for you"],["〜てもらう","Te morau","Have someone do something for you"],["〜ていただく","Te itadaku","Humbly receive someone's help"],["〜ていただけませんか","Te itadakemasen ka","Could you please do…?"],["〜てくれてありがとう","Te kurete arigatou","Thank you for doing…"],["〜てほしい","Te hoshii","Want someone to do something"],["〜たがる","Tagaru","Someone else appears to want to do something"],["〜なさい","Nasai","Gentle command / instruction"]]],
+["7. Appearance, guessing and uncertainty",[
+["〜そうだ（様態）","Sou da (youtai)","Looks like / appears to be"],["〜そうだ（伝聞）","Sou da (denbun)","I heard that…"],["〜ようだ","You da","Seems / appears to be"],["〜みたいだ","Mitai da","Looks like / seems like"],["〜らしい","Rashii","Apparently / seems to be"],["〜かもしれない","Kamoshirenai","Might / maybe"],["〜はずだ","Hazu da","Should / supposed to"],["〜でしょう","Deshou","Probably / I think"],["〜だろう","Darou","Probably / I suppose"],["〜という","To iu","Called / known as / that…"]]],
+["8. Amount, comparison and degree",[
+["〜すぎる","Sugiru","Too much / excessively"],["〜やすい","Yasui","Easy to do"],["〜にくい","Nikui","Difficult to do"],["〜ほど〜ない","Hodo ~ nai","Not as… as"],["〜より〜のほうが","Yori ~ no hou ga","More… than…"],["〜の中で一番","No naka de ichiban","The most / best among"],["〜ずつ","Zutsu","Each / little by little"],["数量 + も","Suuryou + mo","As many as / as much as"],["〜しか〜ない","Shika ~ nai","Nothing but / only"],["〜ばかり","Bakari","Only / nothing but / just"],["〜くらい・〜ぐらい","Kurai / gurai","Approximately / to the extent of"]]],
+["9. Important everyday grammar",[
+["〜てみる","Te miru","Try doing something"],["〜ておく","Te oku","Do something in advance"],["〜てしまう","Te shimau","Finish completely / accidentally do"],["〜ていく","Te iku","Continue / move away doing something"],["〜てくる","Te kuru","Come to do / change up to now"],["〜てある","Te aru","Something has been done and remains"],["〜ないで","Naide","Without doing something"],["〜なくてもいい","Nakutemo ii","Don't have to do something"],["〜なければならない","Nakereba naranai","Must / have to"],["〜ないといけない","Nai to ikenai","Must / have to"],["〜てもいい","Temo ii","May / be allowed to"],["〜てはいけない","Te wa ikenai","Must not"],["〜ことがある","Koto ga aru","Sometimes / there are occasions when"],["〜たことがある","Ta koto ga aru","Have done something before"],["〜んです・〜のです","N desu / no desu","Explanatory sentence ending"],["〜わけではない","Wake dewa nai","It doesn't necessarily mean that…"]]],
+["10. Nouns, particles and other expressions",[
+["〜かどうか","Ka dou ka","Whether or not"],["疑問詞 + か","Gimonshi + ka","Someone / something / somewhere"],["疑問詞 + でも","Gimonshi + demo","Anyone / anything / anywhere"],["疑問詞 + も〜ない","Gimonshi + mo ~ nai","Nobody / nothing / nowhere"],["〜について","Ni tsuite","About / concerning"],["〜によると","Ni yoru to","According to"],["〜によって","Ni yotte","Depending on / by means of"],["〜として","To shite","As / in the role of"],["〜のように","No you ni","Like / in the manner of"],["〜のような","No you na","Like / such as (before a noun)"],["〜って","Tte","Casual quotation / topic marker"],["〜など","Nado","Such as / and so on"],["〜とか〜とか","Toka ~ toka","Things like… and…"],["〜まま","Mama","While remaining in the same state"],["〜ため","Tame","Because of / due to"],["〜おきに","Oki ni","At intervals of"],["〜ずに","Zuni","Without doing something"]]]
+];
+const key=(g,i)=>`${g}-${i}`;
+let states={};
+try{states=JSON.parse(localStorage.getItem("n4grammar-progress")||"{}")}catch(e){}
+let filter="all";
+const root=document.getElementById("sections");
+function status(k){return states[k]||"not-started"}
+function updateStats(){
+ let all=0,m=0,l=0;groups.forEach((g,gi)=>g[1].forEach((x,i)=>{all++;if(status(key(gi,i))==="mastered")m++;if(status(key(gi,i))==="learning")l++}));
+ document.getElementById("percent").textContent=Math.round(m/all*100)+"%";
+ document.getElementById("fill").style.width=(m/all*100)+"%";
+ document.getElementById("mastered").textContent=m+" mastered";
+ document.getElementById("learning").textContent=l+" learning";
+ document.getElementById("remaining").textContent=(all-m-l)+" not started";
+ document.getElementById("total").textContent=all+" total";
+}
+function render(){
+ const q=document.getElementById("search").value.trim().toLowerCase();root.innerHTML="";
+ groups.forEach((g,gi)=>{
+  const matches=g[1].map((x,i)=>({x,i})).filter(({x,i})=>{
+   const hay=x.join(" ").toLowerCase();return hay.includes(q)&&(filter==="all"||status(key(gi,i))===filter)
+  });
+  if(!matches.length)return;
+  const d=document.createElement("details");d.className="section";d.open=!!q||filter!=="all";
+  const s=document.createElement("summary");s.innerHTML=`<span>${g[0]}</span><span class="count">${matches.length} / ${g[1].length}</span>`;d.appendChild(s);
+  matches.forEach(({x,i})=>{
+   const k=key(gi,i),row=document.createElement("div");row.className="item";
+   const info=document.createElement("div");info.innerHTML=`<div class="jp"></div><div class="romaji"></div><div class="meaning"></div>`;
+   info.querySelector(".jp").textContent=x[0];info.querySelector(".romaji").textContent=x[1];info.querySelector(".meaning").textContent=x[2];
+   const sel=document.createElement("select");sel.className="status "+status(k);sel.setAttribute("aria-label","Progress for "+x[0]);
+   [["not-started","Not started"],["learning","Learning"],["mastered","Mastered"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o)});
+   sel.value=status(k);sel.addEventListener("change",()=>{states[k]=sel.value;localStorage.setItem("n4grammar-progress",JSON.stringify(states));sel.className="status "+sel.value;updateStats();render()});
+   row.append(info,sel);d.appendChild(row);
+  });
+  root.appendChild(d);
+ });
+ if(!root.children.length)root.innerHTML='<div class="panel sub">No matching grammar points. Try another search or filter.</div>';
+}
+document.getElementById("search").addEventListener("input",render);
+document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));render()}));
+updateStats();render();
+</script>
+</body>
+</html>
